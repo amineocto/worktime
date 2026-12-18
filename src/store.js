@@ -1,5 +1,6 @@
 // App state, persisted as one JSON blob in localStorage.
 import { dateKey } from './time.js';
+import { DEFAULT_MESSAGES } from './messages.js';
 
 export const STORAGE_KEY = 'worktime.v1';
 
@@ -8,7 +9,7 @@ export const defaultSettings = () => ({
   alarmEnabled: false,
   messageMode: 'random',
   fixedMessageId: null,
-  messages: [],
+  messages: structuredClone(DEFAULT_MESSAGES),
 });
 
 const emptyState = () => ({ version: 1, settings: defaultSettings(), days: {} });
