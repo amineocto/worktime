@@ -54,7 +54,7 @@ export const promptDuration = (title, initialMinutes, hint = 'For example 8, 7.5
       close(m);
     };
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') save(); });
-    setTimeout(() => input.focus(), 50);
+    setTimeout(() => { input.focus(); input.select(); }, 50);
     return [
       h('h2', { class: 'sheet-title' }, title),
       input,

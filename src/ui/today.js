@@ -19,6 +19,38 @@ export function syncAlarm(store, event, dayKey, now) {
   if (action.kind !== 'none') location.href = shortcutURL(action.input);
 }
 
+// Add (index === sessions.length) or edit/delete one session of a day, with validation in the sheet.
+export async function editSessionFlow(store, key, index) {
+  const day = store.getDay(key);
+  const s = index < day.sessions.length ? day.sessions[index] : null;
+  if (day.manualTotalMinutes != null && !s) {
+    const ok = await confirmDialog(
+      `This day has a typed total of ${formatDuration(day.manualTotalMinutes * 60000)}. Adding a session removes the typed total.`,
+      'Add session',
+    );
+    if (!ok) return;
+  }
+  const result = await promptSession({
+    title: s ? 'Edit session' : 'Add session',
+    dayKey: key,
+    session: s,
+    isOpen: s != null && s.end == null,
+    canDelete: s != null,
+    validate: (v) => {
+      const r = store.editSession(key, index, v, Date.now());
+      return r.ok ? null : EDIT_ERRORS[r.error];
+    },
+  });
+  if (result?.delete) {
+    if (await confirmDialog('Delete this session?', 'Delete session', { danger: true })) {
+      store.deleteSession(key, index);
+      syncAlarm(store, s?.end == null ? 'pause' : 'edit', key, Date.now());
+    }
+  } else if (result) {
+    syncAlarm(store, 'edit', key, Date.now());
+  }
+}
+
 // The day Today shows: the open session's day (even if it started yesterday), else today.
 const currentDayKey = (store, now) => store.openSession()?.dayKey ?? dateKey(now);
 
@@ -67,28 +99,7 @@ export function renderToday(root, store, now) {
     syncAlarm(store, 'edit', key, Date.now());
   };
 
-  const editSession = async (index) => {
-    const s = index < day.sessions.length ? day.sessions[index] : null;
-    const result = await promptSession({
-      title: s ? 'Edit session' : 'Add session',
-      dayKey: key,
-      session: s,
-      isOpen: s != null && s.end == null,
-      canDelete: s != null,
-      validate: (v) => {
-        const r = store.editSession(key, index, v, Date.now());
-        return r.ok ? null : EDIT_ERRORS[r.error];
-      },
-    });
-    if (result?.delete) {
-      if (await confirmDialog('Delete this session?', 'Delete session', { danger: true })) {
-        store.deleteSession(key, index);
-        syncAlarm(store, s?.end == null ? 'pause' : 'edit', key, Date.now());
-      }
-    } else if (result) {
-      syncAlarm(store, 'edit', key, Date.now());
-    }
-  };
+  const editSession = (index) => editSessionFlow(store, key, index);
 
   const banner = running && openStart != null && (now - openStart > LONG_RUN_MS || !isToday)
     ? h('div', { class: 'banner', role: 'status' },
