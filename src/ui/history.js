@@ -1,6 +1,6 @@
 // History: month calendar, and a detail panel for the selected day.
 import { h, confirmDialog, promptDuration } from './dom.js';
-import { dateKey, dayWorkedMs, daysInMonth, formatDuration, formatClock, sessionMs, keyToDate } from '../time.js';
+import { dateKey, dayWorkedMs, daysInMonth, formatDuration, formatDurationSeconds, formatClock, sessionMs, keyToDate } from '../time.js';
 import { editSessionFlow, longDate, syncAlarm } from './today.js';
 
 const view = { year: null, month: null, selected: null };
@@ -103,7 +103,7 @@ function dayDetail(store, key, todayKey, now) {
             ? h('ul', { class: 'session-list' }, day.sessions.map((s, i) => h('li', {},
                 h('button', { class: 'session', onclick: () => editSessionFlow(store, key, i) },
                   h('span', { class: 'session-times' }, `${formatClock(s.start)} – ${s.end == null ? 'now' : formatClock(s.end)}`),
-                  h('span', { class: 'session-len' }, formatDuration(sessionMs(s, now)))))))
+                  h('span', { class: 'session-len' }, formatDurationSeconds(sessionMs(s, now)))))))
             : null,
           h('div', { class: 'detail-actions' },
             h('button', { class: 'btn btn-soft', onclick: () => editSessionFlow(store, key, day.sessions.length) }, 'Add session'),

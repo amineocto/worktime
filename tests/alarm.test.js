@@ -33,3 +33,9 @@ test('edit while running that reaches the goal → clear', () => {
 test('alarm time rounds up to the next minute, never early', () => {
   assert.equal(setInput(new Date(2026, 11, 18, 17, 0, 30).getTime(), 'x'), 'set|17:01|Worktime: x');
 });
+test('disable → clear even though the alarm is now off', () => {
+  assert.deepEqual(alarmActionAfter('disable', running, now, off), { kind: 'clear', input: 'clear' });
+});
+test('disable while paused → none', () => {
+  assert.deepEqual(alarmActionAfter('disable', paused, now, off), { kind: 'none' });
+});

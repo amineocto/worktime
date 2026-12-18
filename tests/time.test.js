@@ -45,3 +45,22 @@ test('daysInMonth', () => {
   assert.equal(daysInMonth(2026, 12)[0], '2026-12-01');
   assert.equal(daysInMonth(2026, 12).at(-1), '2026-12-31');
 });
+import { resolveEnd } from '../src/time.js';
+test('resolveEnd keeps a normal same-day end', () => {
+  assert.equal(resolveEnd(new Date(2026, 11, 10, 9).getTime(), new Date(2026, 11, 10, 17).getTime()), new Date(2026, 11, 10, 17).getTime());
+});
+test('resolveEnd rolls an evening start with an early-morning end to the next day', () => {
+  assert.equal(resolveEnd(new Date(2026, 11, 10, 22).getTime(), new Date(2026, 11, 10, 1, 30).getTime()), new Date(2026, 11, 11, 1, 30).getTime());
+});
+test('resolveEnd rejects a daytime typo with end before start', () => {
+  assert.equal(resolveEnd(new Date(2026, 11, 10, 14).getTime(), new Date(2026, 11, 10, 13).getTime()), null);
+});
+test('resolveEnd rolls over by calendar day across a DST night', () => {
+  // Europe DST ends 25 Oct 2026; the rollover must land on 26 Oct 02:00 local, not 01:00.
+  assert.equal(new Date(resolveEnd(new Date(2026, 9, 25, 23).getTime(), new Date(2026, 9, 25, 2).getTime())).getHours(), 2);
+});
+import { formatDurationSeconds } from '../src/time.js';
+test('formatDurationSeconds shows h, m and s', () => {
+  assert.equal(formatDurationSeconds((3600 + 2 * 60 + 5) * 1000 + 999), '1h 02m 05s');
+  assert.equal(formatDurationSeconds(0), '0h 00m 00s');
+});

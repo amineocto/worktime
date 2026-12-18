@@ -1,7 +1,7 @@
 // Today: ring, Start/Pause, today's goal and sessions.
 import { h, svg, confirmDialog, promptDuration, promptSession, EDIT_ERRORS } from './dom.js';
 import {
-  dateKey, dayWorkedMs, remainingMs, finishTime, formatDuration, formatClock, sessionMs, keyToDate, isRunning,
+  dateKey, dayWorkedMs, remainingMs, finishTime, formatDuration, formatDurationSeconds, formatClock, sessionMs, keyToDate, isRunning,
 } from '../time.js';
 import { alarmActionAfter, shortcutURL } from '../alarm.js';
 import { pickMessage } from '../messages.js';
@@ -47,9 +47,14 @@ export async function editSessionFlow(store, key, index) {
       syncAlarm(store, s?.end == null ? 'pause' : 'edit', key, Date.now());
     }
   } else if (result) {
-    syncAlarm(store, 'edit', key, Date.now());
+    const closedIt = s != null && s.end == null && result.end != null;
+    syncAlarm(store, closedIt ? 'pause' : 'edit', key, Date.now());
   }
 }
+
+// Ignores a second tap that lands on the freshly swapped Start/Pause button.
+let lastToggle = 0;
+const TOGGLE_GUARD_MS = 700;
 
 // The day Today shows: the open session's day (even if it started yesterday), else today.
 const currentDayKey = (store, now) => store.openSession()?.dayKey ?? dateKey(now);
@@ -74,6 +79,8 @@ export function renderToday(root, store, now) {
 
   const toggle = async () => {
     const t = Date.now();
+    if (t - lastToggle < TOGGLE_GUARD_MS) return;
+    lastToggle = t;
     if (running) {
       store.pause(t);
       syncAlarm(store, 'pause', key, t);
@@ -111,7 +118,7 @@ export function renderToday(root, store, now) {
     h('li', {},
       h('button', { class: 'session', onclick: () => editSession(i) },
         h('span', { class: 'session-times' }, `${formatClock(s.start)} – ${s.end == null ? 'now' : formatClock(s.end)}`),
-        h('span', { class: 'session-len', 'data-live': s.end == null ? String(i) : null }, formatDuration(sessionMs(s, now))))));
+        h('span', { class: 'session-len', 'data-live': s.end == null ? String(i) : null }, formatDurationSeconds(sessionMs(s, now))))));
 
   root.replaceChildren(...[
     h('header', { class: 'top' },
@@ -150,7 +157,7 @@ export function renderToday(root, store, now) {
     const f = finishTime(d, t);
     finish.textContent = f ? `Done at about ${formatClock(f)}` : rem <= 0 && w > 0 ? 'Goal reached' : 'Paused';
     root.querySelectorAll('[data-live]').forEach((el) => {
-      el.textContent = formatDuration(sessionMs(d.sessions[Number(el.dataset.live)], t));
+      el.textContent = formatDurationSeconds(sessionMs(d.sessions[Number(el.dataset.live)], t));
     });
     maybeCelebrate(store, key, d, t, rem);
   };

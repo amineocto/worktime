@@ -16,9 +16,10 @@ const NONE = { kind: 'none' };
 const CLEAR = { kind: 'clear', input: 'clear' };
 
 export function alarmActionAfter(event, day, now, settings, random = Math.random) {
+  const running = day.sessions.some((s) => s.end == null);
+  if (event === 'disable') return running ? CLEAR : NONE; // switch turned off mid-session
   if (!settings.alarmEnabled) return NONE;
   if (event === 'pause') return CLEAR;
-  const running = day.sessions.some((s) => s.end == null);
   if (!running) return NONE;
   const finish = finishTime(day, now);
   if (finish == null) return event === 'edit' ? CLEAR : NONE;

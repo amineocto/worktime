@@ -1,5 +1,5 @@
 // Tiny DOM helpers and bottom-sheet dialogs.
-import { parseDuration, formatDuration, formatClock, keyToDate } from '../time.js';
+import { parseDuration, formatDuration, formatClock, keyToDate, resolveEnd } from '../time.js';
 
 export function h(tag, attrs = {}, ...children) {
   const el = document.createElement(tag);
@@ -78,13 +78,13 @@ const fromTimeValue = (dayKey, value) => {
 export const promptSession = ({ title, dayKey, session, canDelete, isOpen, validate }) =>
   sheet((close) => {
     const start = h('input', { class: 'field', type: 'time', value: toTimeValue(session?.start), 'aria-label': 'Start' });
-    const end = isOpen ? null : h('input', { class: 'field', type: 'time', value: toTimeValue(session?.end), 'aria-label': 'End' });
+    const end = h('input', { class: 'field', type: 'time', value: toTimeValue(session?.end), 'aria-label': 'End' });
     const error = h('p', { class: 'field-error', role: 'alert' });
     const save = () => {
-      if (!start.value || (end && !end.value)) { error.textContent = 'Fill in both times.'; return; }
+      if (!start.value || (!isOpen && !end.value)) { error.textContent = 'Fill in both times.'; return; }
       const s = fromTimeValue(dayKey, start.value);
-      let e = end ? fromTimeValue(dayKey, end.value) : null;
-      if (e != null && e < s) e += 24 * 3_600_000; // ends after midnight
+      let e = end.value ? resolveEnd(s, fromTimeValue(dayKey, end.value)) : null;
+      if (end.value && e == null) { error.textContent = 'The end time is before the start time.'; return; }
       const problem = validate({ start: s, end: e });
       if (problem) { error.textContent = problem; return; }
       close({ start: s, end: e });
@@ -93,8 +93,10 @@ export const promptSession = ({ title, dayKey, session, canDelete, isOpen, valid
       h('h2', { class: 'sheet-title' }, title),
       h('div', { class: 'time-pair' },
         h('label', {}, h('span', {}, 'Start'), start),
-        end ? h('label', {}, h('span', {}, 'End'), end) : h('p', { class: 'field-hint' }, 'Still running')),
-      h('p', { class: 'field-hint' }, end ? 'An end time earlier than the start means it ended after midnight.' : ''),
+        h('label', {}, h('span', {}, 'End'), end)),
+      h('p', { class: 'field-hint' }, isOpen
+        ? 'Still running. Set an end time to close this session, for example if you forgot to pause.'
+        : 'An evening start with an early-morning end counts as ending after midnight.'),
       error,
       h('button', { class: 'btn btn-primary', onclick: save }, 'Save'),
       canDelete ? h('button', { class: 'btn btn-danger-quiet', onclick: () => close({ delete: true }) }, 'Delete session') : null,

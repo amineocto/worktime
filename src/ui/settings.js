@@ -2,6 +2,7 @@
 import { h, sheet, confirmDialog, promptDuration } from './dom.js';
 import { formatDuration, dateKey } from '../time.js';
 import { shortcutURL, setInput, SHORTCUT_NAME, LABEL_PREFIX } from '../alarm.js';
+import { syncAlarm } from './today.js';
 import { pickMessage, FALLBACK_MESSAGE } from '../messages.js';
 
 const notice = { text: '', error: false, timer: null };
@@ -62,9 +63,20 @@ export function renderSettings(root, store) {
     if (text) setMessages([...s.messages, { id: `u${Date.now()}`, text, enabled: true }]);
   };
 
-  const exportData = () => {
-    const blob = new Blob([store.exportJSON()], { type: 'application/json' });
-    const a = h('a', { href: URL.createObjectURL(blob), download: `worktime-backup-${dateKey(Date.now())}.json` });
+  const exportData = async () => {
+    const name = `worktime-backup-${dateKey(Date.now())}.json`;
+    const file = new File([store.exportJSON()], name, { type: 'application/json' });
+    // On iPhone the share sheet is the reliable way out of a home-screen app ("Save to Files").
+    if (navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: 'Worktime backup' });
+        say(root, store, 'Backup shared. Make sure you saved it, for example to Files.');
+      } catch (err) {
+        if (err?.name !== 'AbortError') say(root, store, "The backup couldn't be shared. Try again.", true);
+      }
+      return;
+    }
+    const a = h('a', { href: URL.createObjectURL(file), download: name });
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     say(root, store, 'Backup saved.');
@@ -99,12 +111,18 @@ export function renderSettings(root, store) {
     h('section', { class: 'group' },
       h('label', { class: 'row' },
         h('span', {}, 'Ring an alarm when I reach my goal'),
-        h('input', { type: 'checkbox', class: 'switch', checked: s.alarmEnabled, onchange: (e) => update({ alarmEnabled: e.target.checked }) })),
+        h('input', { type: 'checkbox', class: 'switch', checked: s.alarmEnabled, onchange: (e) => {
+          update({ alarmEnabled: e.target.checked });
+          const open = store.openSession();
+          if (!e.target.checked && open) syncAlarm(store, 'disable', open.dayKey, Date.now()); // remove the alarm already set
+        } })),
       h('details', { class: 'row-details', open: !s.alarmEnabled ? true : null },
         h('summary', {}, 'Set up the alarm shortcut (once)'),
         h('p', { class: 'note' }, 'The alarm rings from the iPhone Clock app, so it works even when Worktime is closed. When you start or pause, Worktime briefly opens Shortcuts to set or clear it; swipe or tap “◀ Worktime” to come back.'),
         shortcutSteps()),
-      h('button', { class: 'row row-action', onclick: testAlarm }, 'Test alarm (rings in 1 minute)')),
+      store.openSession()
+        ? h('p', { class: 'row note' }, 'Pause first to test the alarm: a test would replace your goal alarm.')
+        : h('button', { class: 'row row-action', onclick: testAlarm }, 'Test alarm (rings in 1 minute)')),
 
     h('h2', { class: 'group-title' }, 'Messages'),
     h('div', { class: 'segmented' },

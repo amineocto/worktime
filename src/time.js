@@ -73,3 +73,19 @@ export const daysInMonth = (year, month1to12) => {
 };
 
 export const keyToDate = fromKey;
+
+// An end time typed earlier than the start: only an evening start with an
+// early-morning end means "ended after midnight". Anything else is a typo (null).
+export const resolveEnd = (start, end) => {
+  if (end >= start) return end;
+  const s = new Date(start);
+  const e = new Date(end);
+  if (s.getHours() < 18 || e.getHours() >= 8) return null;
+  e.setDate(e.getDate() + 1); // calendar day, safe across DST nights
+  return e.getTime();
+};
+
+export const formatDurationSeconds = (ms) => {
+  const total = Math.floor(Math.max(0, ms) / 1000);
+  return `${Math.floor(total / 3600)}h ${pad(Math.floor(total / 60) % 60)}m ${pad(total % 60)}s`;
+};
