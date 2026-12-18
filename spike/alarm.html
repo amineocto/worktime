@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Worktime alarm test</title>
+<style>
+  :root { color-scheme: light dark; font-family: -apple-system, system-ui, sans-serif; }
+  body { margin: 0; padding: 20px; padding-top: max(20px, env(safe-area-inset-top)); line-height: 1.45; }
+  h1 { font-size: 1.4rem; }
+  label { display: block; margin: 12px 0 4px; font-weight: 600; }
+  input { font-size: 1.1rem; padding: 10px; width: 100%; box-sizing: border-box; border-radius: 10px; border: 1px solid #8884; }
+  button { font-size: 1.1rem; padding: 14px; width: 100%; margin-top: 12px; border: 0; border-radius: 12px; background: #0a84ff; color: white; font-weight: 600; }
+  button.secondary { background: #8883; color: inherit; }
+  .box { background: #8881; border-radius: 12px; padding: 12px 14px; margin: 16px 0; }
+  ol li { margin-bottom: 6px; }
+  code { background: #8882; padding: 1px 5px; border-radius: 5px; }
+</style>
+</head>
+<body>
+<h1>⏰ Worktime alarm test</h1>
+<p>This throwaway page checks whether a Shortcut can set and clear a real Clock alarm for the app.</p>
+
+<div class="box">
+  <strong>Same storage check:</strong> this page has been opened <span id="count">?</span> times here.
+  Come back after the Shortcut runs: if the number keeps going up by one, you're back in the same app.
+</div>
+
+<label for="mins">Alarm in how many minutes?</label>
+<input id="mins" type="number" min="1" value="2" inputmode="numeric">
+<label for="msg">Message</label>
+<input id="msg" value="Laptop down, hands up, step away from the keyboard.">
+<button id="set">Set alarm</button>
+<button id="clear" class="secondary">Clear alarm</button>
+<p id="sent"></p>
+
+<h2>1. Make the Shortcut (once)</h2>
+<p>In the <strong>Shortcuts</strong> app, tap <strong>+</strong>, name it exactly <code>Worktime Alarm</code>, and add:</p>
+<ol>
+  <li>Shortcut settings (ⓘ): turn on <strong>Receive input</strong>, type <strong>Text</strong>.</li>
+  <li><strong>Split Text</strong>: Shortcut Input, separator Custom <code>|</code>.</li>
+  <li><strong>Get All Alarms</strong>, then <strong>Filter</strong> where Label begins with <code>Worktime: </code>, then <strong>Delete Alarms</strong> on the result.</li>
+  <li><strong>If</strong> <em>First Item</em> of Split Text is <code>set</code>:
+    <ul>
+      <li><strong>Get Item from List</strong> → Item at Index 2 (the time, like 17:48).</li>
+      <li><strong>Get Item from List</strong> → Item at Index 3 (the label).</li>
+      <li><strong>Create Alarm</strong> at the time, label = the label.</li>
+    </ul>
+  </li>
+  <li>End If.</li>
+</ol>
+
+<h2>2. Test</h2>
+<ol>
+  <li>Open this page in Safari → Share → <strong>Add to Home Screen</strong>, then open it from the icon.</li>
+  <li>Tap <strong>Set alarm</strong> (2 minutes). Check the Clock app: is there a "Worktime: …" alarm?</li>
+  <li>Come back to this app. Did you land back here (the counter went up by one), and how did it feel?</li>
+  <li>Tap <strong>Set alarm</strong> again: is there still just one Worktime alarm?</li>
+  <li>Tap <strong>Clear alarm</strong>: is it gone?</li>
+  <li>Set one more and let it ring, with the phone locked and on silent.</li>
+</ol>
+<p>Tell Claude what happened at each step, and anything iOS asked you to confirm.</p>
+
+<script>
+  const n = Number(localStorage.getItem('spikeCount') || 0) + 1;
+  localStorage.setItem('spikeCount', n);
+  document.getElementById('count').textContent = n;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      const c = Number(localStorage.getItem('spikeCount') || 0) + 1;
+      localStorage.setItem('spikeCount', c);
+      document.getElementById('count').textContent = c;
+    }
+  });
+  const run = (text) => {
+    document.getElementById('sent').textContent = 'Sent: ' + text;
+    location.href = 'shortcuts://run-shortcut?name=Worktime%20Alarm&input=text&text=' + encodeURIComponent(text);
+  };
+  const pad = (x) => String(x).padStart(2, '0');
+  document.getElementById('set').onclick = () => {
+    const t = new Date(Date.now() + Number(document.getElementById('mins').value || 2) * 60000);
+    const msg = document.getElementById('msg').value.replaceAll('|', '/');
+    run(`set|${pad(t.getHours())}:${pad(t.getMinutes())}|Worktime: ${msg}`);
+  };
+  document.getElementById('clear').onclick = () => run('clear');
+</script>
+</body>
+</html>
