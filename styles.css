@@ -169,3 +169,22 @@ dialog.sheet::backdrop { background: rgb(0 0 0 / .35); }
 .detail-total { font: 700 26px var(--round); margin: 6px 0 12px; }
 .detail-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .btn-soft { background: var(--surface); border: 1px solid var(--line); color: var(--ink); }
+
+/* Stats */
+.segmented { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 3px; margin-bottom: 10px; }
+.segmented button { padding: 8px; border-radius: 9px; font-weight: 600; font-size: 15px; color: var(--muted); }
+.segmented button[aria-selected="true"] { background: var(--ink); color: var(--bg); }
+.total { margin: 6px 0 4px; }
+.total-value { font: 800 44px/1 var(--round); letter-spacing: -0.03em; }
+.total-label { color: var(--muted); font-size: 17px; }
+.chart { width: 100%; height: auto; display: block; margin: 12px 0 18px; }
+.chart .bar-met { fill: var(--go); }
+.chart .bar-short { fill: var(--brass); }
+.chart .bar-empty { fill: var(--line); }
+.chart .goal-tick { stroke: var(--ink); stroke-width: 1.5; opacity: .35; }
+.chart text { font: 11px var(--text); fill: var(--muted); text-anchor: middle; }
+.figures { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.figure { background: var(--surface); border-radius: 16px; padding: 14px; }
+.figure-value { font: 700 22px var(--round); }
+.figure-label { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.stats-empty { margin-top: 40px; text-align: center; }
